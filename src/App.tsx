@@ -5,11 +5,18 @@ import { ProductGrid } from './components/ProductGrid'
 import { useQuery } from '@tanstack/react-query'
 import { productQueries } from './api/productQueries'
 import { useState } from 'react'
+import { useDebounce } from './hooks/useDebounce'
+import { SortOption } from './types/product'
 
 const PAGE_SIZE = 20
 
 function App() {
   const [page, setPage] = useState(0);
+  const [query, setQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sort, setSort] = useState<SortOption>('none');
+
+  const debouncedQuery = useDebounce(query, 300);
 
   const {
     data: productsData, 
@@ -18,8 +25,24 @@ function App() {
     refetch: refetchProducts
   } = useQuery(productQueries.list({
     skip: page * PAGE_SIZE, 
-    limit: PAGE_SIZE
+    limit: PAGE_SIZE,
+    query: debouncedQuery,
+    category: selectedCategory,
   }));
+
+  const {data: categoriesData} = useQuery(productQueries.category());
+
+  const sortedProducts = [...productsData?.products ?? []].sort((a, b) => {
+    if (sort === 'price-asc') {
+      return a.price - b.price
+    } else if (sort === 'price-desc') {
+      return b.price - a.price
+    } else if (sort === 'rating-asc') {
+      return a.rating - b.rating
+    } else if (sort === 'rating-desc') {
+      return b.rating - a.rating
+    } return 0
+  }) ?? []
 
   const total = productsData?.total ?? 0
 
@@ -28,26 +51,25 @@ function App() {
       <header className="app-header">
         <h1>🛍 Product Catalog</h1>
         <div className="controls">
-          {/* ✏️ TODO: 아래 props를 채우세요 */}
           <SearchBar
-            value={/* query */ ''}
-            onChange={/* handleQueryChange */ () => {}}
+            value={query}
+            onChange={setQuery}
           />
           <CategoryFilter
-            categories={/* categories */ []}
-            selected={/* category */ 'all'}
-            onChange={/* handleCategoryChange */ () => {}}
+            categories={categoriesData ?? []}
+            selected={selectedCategory ?? 'all'}
+            onChange={setSelectedCategory}
           />
           <SortControl
-            value={/* sort */ 'none'}
-            onChange={/* handleSortChange */ () => {}}
+            value={sort ?? 'none'}
+            onChange={setSort}
           />
         </div>
       </header>
 
       <main>
         <ProductGrid
-          products={productsData?.products ?? []}
+          products={sortedProducts}
           loading={isProductsLoading}
           error={productsError}
           onRetry={refetchProducts}
