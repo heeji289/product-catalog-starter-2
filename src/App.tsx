@@ -53,12 +53,18 @@ function App() {
         <div className="controls">
           <SearchBar
             value={query}
-            onChange={setQuery}
+            onChange={(value) => {
+              setQuery(value); 
+              setPage(0);
+            }}
           />
           <CategoryFilter
             categories={categoriesData ?? []}
             selected={selectedCategory ?? 'all'}
-            onChange={setSelectedCategory}
+            onChange={(category) => {
+              setSelectedCategory(category);
+              setPage(0);
+            }}
           />
           <SortControl
             value={sort ?? 'none'}
