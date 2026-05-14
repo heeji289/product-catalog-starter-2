@@ -2,10 +2,26 @@ import { SearchBar } from './components/SearchBar'
 import { CategoryFilter } from './components/CategoryFilter'
 import { SortControl } from './components/SortControl'
 import { ProductGrid } from './components/ProductGrid'
+import { useQuery } from '@tanstack/react-query'
+import { productQueries } from './api/productQueries'
+import { useState } from 'react'
 
 const PAGE_SIZE = 20
 
 function App() {
+  const [page, setPage] = useState(0);
+
+  const {
+    data: productsData, 
+    isLoading: isProductsLoading, 
+    error: productsError,
+    refetch: refetchProducts
+  } = useQuery(productQueries.list({
+    skip: page * PAGE_SIZE, 
+    limit: PAGE_SIZE
+  }));
+
+  const total = productsData?.total ?? 0
 
   return (
     <div className="app">
@@ -30,23 +46,18 @@ function App() {
       </header>
 
       <main>
-        {/* ✏️ TODO: 아래 props를 채우세요 */}
         <ProductGrid
-          products={/* sortedProducts */ []}
-          loading={/* loading */ false}
-          error={/* error */ null}
-          onRetry={/* handleRetry */ () => {}}
+          products={productsData?.products ?? []}
+          loading={isProductsLoading}
+          error={productsError}
+          onRetry={refetchProducts}
         />
 
-        {/* ─────────────────────────────────────────────────────
-            [A] 페이지네이션 선택 시 — 아래 주석을 해제하고 사용
-        ─────────────────────────────────────────────────────── */}
-        {/*
         <div className="pagination">
           <button
             className="btn"
             onClick={() => setPage((p) => p - 1)}
-            disabled={page === 0 || loading}
+            disabled={page === 0 || isProductsLoading}
           >
             이전
           </button>
@@ -56,12 +67,11 @@ function App() {
           <button
             className="btn"
             onClick={() => setPage((p) => p + 1)}
-            disabled={(page + 1) * PAGE_SIZE >= total || loading}
+            disabled={(page + 1) * PAGE_SIZE >= total || isProductsLoading}
           >
             다음
           </button>
         </div>
-        */}
       </main>
     </div>
   )
